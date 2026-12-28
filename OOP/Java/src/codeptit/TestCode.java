@@ -1,133 +1,70 @@
-package codeptit;
+import java.util.*;
+import java.io.*;
+import java.text.*;
 
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.Scanner;
+public class TestCode{
 
-public class TestCode {
-
-    public static class NhanVien {
-        private String mnv, ten, chucVu, soHieu, hso;
-
-        public NhanVien(String s) {
-            String[] tok = s.trim().split("\\s+");
-
-            mnv = tok[0];
-
-            ten = "";
-            for (int i = 1; i < tok.length; i++) {
-                ten += tok[i] + " ";
-            }
-            ten = ten.trim();
-
-            chucVu = mnv.substring(0, 2);
-            hso = mnv.substring(2, 4);
-            soHieu = mnv.substring(4);
-
-            // Các mã có số hiệu không hợp lệ
-            int stt = Integer.parseInt(soHieu);
-
-            if (chucVu.equals("GD") && stt > 1) {
-                chucVu = "NV";
-            } else if ((chucVu.equals("TP") || chucVu.equals("PP"))
-                    && stt > 3) {
-                chucVu = "NV";
-            }
-        }
-
-        public void setChucVu(String x) {
-            chucVu = x;
-        }
-
-        public String getChucVu() {
-            return chucVu;
-        }
-
-        public String getHso() {
-            return hso;
-        }
-
-        public String getSoHieu() {
-            return soHieu;
-        }
-
-        public String getTen() {
-            return ten.toLowerCase();
-        }
-
-        @Override
-        public String toString() {
-            return ten + " " + chucVu + " " + soHieu + " " + hso;
+    static class phong{
+        String c;
+        double price, phi;
+        public phong(String c,double price,double phi ){
+            this.c = c;
+            this.price = price;
+            this.phi = phi;
         }
     }
 
-    public static void main(String[] args) {
-        Scanner sc = new Scanner(System.in);
+    static class kh{
+        phong o;
+        String code, name, room;
+        Long day;
+        Double total, plus, fin;
+        public kh(phong o,int i, String name, String room, String d1, String d2){
+            this.o = o;
+            this.code = String.format("KH%02d",i);
+            this.name = name;
+            this.room = room;
+            SimpleDateFormat f = new SimpleDateFormat("dd/MM/yyyy");
+            try{
+                this.day = (f.parse(d2).getTime() - f.parse(d1).getTime())/1000/3600/24;
+            }catch(ParseException e){
 
-        int n = Integer.parseInt(sc.nextLine());
-
-        ArrayList<NhanVien> list = new ArrayList<>();
-
-        int cntGD = 0;
-        int cntTP = 0;
-        int cntPP = 0;
-
-        for (int i = 0; i < n; i++) {
-            NhanVien nv = new NhanVien(sc.nextLine());
-
-            String chucVu = nv.getChucVu();
-
-            // Công ty chỉ có 1 GD
-            if (chucVu.equals("GD")) {
-                cntGD++;
-
-                if (cntGD > 1) {
-                    nv.setChucVu("NV");
-                }
             }
-
-            // Công ty có không quá 3 TP
-            else if (chucVu.equals("TP")) {
-                cntTP++;
-
-                if (cntTP > 3) {
-                    nv.setChucVu("NV");
-                }
-            }
-
-            // Công ty có không quá 3 PP
-            else if (chucVu.equals("PP")) {
-                cntPP++;
-
-                if (cntPP > 3) {
-                    nv.setChucVu("NV");
-                }
-            }
-
-            list.add(nv);
+            this.total = o.price * this.day;
+            if(this.day == 0) this.total = o.price;
+            if(this.day > 30) this.total*=0.94;
+            else if(this.day >=20) this.total*=0.96;
+            else if(this.day >=10) this.total*=0.98;
+            this.plus = this.total * this.o.phi;
+            this.fin = this.total + this.plus;
         }
 
-        // Hệ số lương giảm dần
-        // Nếu bằng nhau -> số hiệu tăng dần
-        list.sort(
-                Comparator.comparing(
-                        NhanVien::getHso,
-                        Comparator.reverseOrder()
-                ).thenComparing(NhanVien::getSoHieu)
-        );
-
-        int q = Integer.parseInt(sc.nextLine());
-
-        while (q-- > 0) {
-            String s = sc.nextLine().trim().toLowerCase();
-
-            for (NhanVien nv : list) {
-                if (nv.getTen().contains(s)) {
-                    System.out.println(nv);
-                }
-            }
-
-            System.out.println();
+        @Override
+        public String toString(){
+            return code + " " + name + " " + room + " " + day + " " + String.format("%.2f", fin);
         }
+    }
+    public static void main(String[] args) throws IOException {
+        Scanner sc = new Scanner(new File("DATA.in"));
+        // Scanner sc = new Scanner(System.in);
+        HashMap<String, phong> hm = new HashMap<>();
+        int n =sc.nextInt();
+        for(int i=0;i<n;i++){
+            String c = sc.next();
+            sc.next();
+            phong x = new phong(c, sc.nextDouble(), sc.nextDouble());
+            hm.put(c, x);
+        }
+        int m = sc.nextInt();
+        ArrayList<kh> a = new ArrayList<>();
+        for(int i=0;i<m;i++){
+            sc.nextLine();
+            String name = sc.nextLine();
+            String code = sc.next();
+            String c = code.substring(2,3);
+            a.add(new kh(hm.get(c), i+1, name, code, sc.next(), sc.next()));
+        }
+        a.sort((kh x, kh y) -> y.day.compareTo(x.day));
+        a.forEach(e -> System.out.println(e));
     }
 }
